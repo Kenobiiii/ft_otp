@@ -14,8 +14,8 @@ def print_error(error_msg: str):
 def print_success(success_msg: str):
     print(f"✅ {success_msg}")
 
-def print_alert(success_msg: str):
-    print(f"⚠️  {success_msg}", file=sys.stderr)
+def print_alert(alert_msg: str):
+    print(f"⚠️  {alert_msg}", file=sys.stderr)
 
 def get_master_key() -> bytes:
     if MASTER_KEY_PATH.exists():
