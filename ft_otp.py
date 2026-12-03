@@ -7,9 +7,9 @@ from cryptography.fernet import Fernet
 MASTER_KEY_PATH = Path(".master.key")
 KEY_PATH = Path("ft_otp.key")
 
-def print_error(error_msg: str):
+def print_error(error_msg: str, exit_code: int = 1):
     print(f"❌ {error_msg}", file=sys.stderr)
-    sys.exit(1)
+    sys.exit(exit_code)
 
 def print_success(success_msg: str):
     print(f"✅ {success_msg}")
@@ -72,5 +72,5 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("\n❌ Interrupted with CTRL-C", file=sys.stderr)
-        sys.exit(130)
+        print(file=sys.stderr)
+        print_error("Interrupted with CTRL-C", 130)
