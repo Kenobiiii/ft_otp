@@ -1,3 +1,5 @@
+.key # done in order to avoid uploading .key files
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
