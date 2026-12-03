@@ -2,7 +2,7 @@ import argparse
 import os
 import sys
 from pathlib import Path
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 
 MASTER_KEY_PATH = Path(".master.key")
 KEY_PATH = Path("ft_otp.key")
@@ -16,6 +16,23 @@ def print_success(success_msg: str):
 
 def print_alert(alert_msg: str):
     print(f"⚠️  {alert_msg}", file=sys.stderr)
+
+def load_key(key_path: Path) -> str:
+    if not MASTER_KEY_PATH.exists():
+        print_error("Master key not found, use -g again to generate")
+    master = MASTER_KEY_PATH.read_bytes()
+    try:
+        with open(key_path, 'rb') as file:
+            token = file.read()
+    except FileNotFoundError:
+        print_error(f"{key_path} not found")
+    except OSError as e:
+        print_error(f"cannot read {key_path}: {e.strerror}")
+    try:
+        hex_key = Fernet(master).decrypt(token).decode()
+    except (InvalidToken, ValueError):
+        print_error(f"{key_path} is corrupted or was encrypted with another master key")
+    return hex_key
 
 def get_master_key() -> bytes:
     if MASTER_KEY_PATH.exists():
