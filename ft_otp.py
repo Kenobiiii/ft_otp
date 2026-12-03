@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 from pathlib import Path
 from cryptography.fernet import Fernet
 
@@ -7,13 +8,14 @@ MASTER_KEY_PATH = Path(".master.key")
 KEY_PATH = Path("ft_otp.key")
 
 def print_error(error_msg: str):
-    print(f"[❌] {error_msg}")
+    print(f"❌ {error_msg}", file=sys.stderr)
+    sys.exit(1)
 
 def print_success(success_msg: str):
-    print(f"[✅] {success_msg}")
+    print(f"✅ {success_msg}")
 
 def print_alert(success_msg: str):
-    print(f"[⚠️] {success_msg}")
+    print(f"⚠️  {success_msg}", file=sys.stderr)
 
 def get_master_key() -> bytes:
     if MASTER_KEY_PATH.exists():
@@ -26,25 +28,27 @@ def get_master_key() -> bytes:
 def save_key(hex_path: Path):
     if hex_path.suffix != ".hex":
         print_error(f"{hex_path} isn't a .hex file")
-        return
     try:
         with open(hex_path, 'r') as file:
             content = file.read().strip()
-            if len(content) < 64:
-                print_error(f"Less than 64 hexadecimal characters in: {hex_path}")
-                return
-            if not all(c in "0123456789abcdefABCDEF" for c in content):
-                print_error(f"Non-hexadecimal characters found in: {hex_path}")
-                return
     except FileNotFoundError:
         print_error(f"{hex_path} not found")
-        return
+    except OSError as e:
+        print_error(f"cannot read {hex_path}: {e.strerror}")
+    except UnicodeDecodeError:
+        print_error(f"{hex_path} is not a text file")
+    if len(content) < 64:
+        print_error(f"Less than 64 hexadecimal characters in: {hex_path}")
+
+    if not all(c in "0123456789abcdefABCDEF" for c in content):
+        print_error(f"Non-hexadecimal characters found in: {hex_path}")
+
     if KEY_PATH.exists():
         print_alert(f"{KEY_PATH} already exists. Overwrite? [Y/N]")
         answer = input("> ")
         if answer.lower() != "y":
             print_error("Operation cancelled")
-            return
+
 
     fernet = Fernet(get_master_key())
     token = fernet.encrypt(content.encode())
@@ -63,4 +67,9 @@ def main():
         save_key(args.g)
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        print_error("Interrupted with CTRL-C")
+        sys.exit(130)
