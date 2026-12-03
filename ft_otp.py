@@ -26,8 +26,6 @@ def get_master_key() -> bytes:
     return master
 
 def save_key(hex_path: Path):
-    if hex_path.suffix != ".hex":
-        print_error(f"{hex_path} isn't a .hex file")
     try:
         with open(hex_path, 'r') as file:
             content = file.read().strip()
@@ -44,9 +42,13 @@ def save_key(hex_path: Path):
         print_error(f"Non-hexadecimal characters found in: {hex_path}")
 
     if KEY_PATH.exists():
-        print_alert(f"{KEY_PATH} already exists. Overwrite? [Y/N]")
-        answer = input("> ")
-        if answer.lower() != "y":
+        print_alert(f"{KEY_PATH} already exists. Overwrite? [y/N]")
+        try:
+            answer = input("> ")
+        except EOFError:
+            print(file=sys.stderr)
+            print_error("Operation cancelled with CTRL-D")
+        if answer.lower().strip() != "y":
             print_error("Operation cancelled")
 
 
@@ -70,6 +72,5 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print(file=sys.stderr)
-        print_error("Interrupted with CTRL-C")
+        print("\n❌ Interrupted with CTRL-C", file=sys.stderr)
         sys.exit(130)
