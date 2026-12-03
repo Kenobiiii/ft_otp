@@ -51,7 +51,6 @@ def save_key(hex_path: Path):
         if answer.lower().strip() != "y":
             print_error("Operation cancelled")
 
-
     fernet = Fernet(get_master_key())
     token = fernet.encrypt(content.encode())
     KEY_PATH.write_bytes(token)
