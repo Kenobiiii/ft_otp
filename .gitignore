@@ -1,4 +1,6 @@
-.key # done in order to avoid uploading .key files
+ft_otp.key
+.master.key
+*.hex
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
