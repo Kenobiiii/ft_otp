@@ -23,7 +23,7 @@ def print_alert(alert_msg: str):
 def hotp(key_bytes: bytes, counter: int) -> str:
     msg = counter.to_bytes(8,"big")
     h = hmac.new(key_bytes, msg, hashlib.sha1).digest()
-    offset = h[-1] & 0x0F
+    offset = h[-1] & 0x0F # 0x0F equals to 0000 1111, max position 15
     number = int.from_bytes(h[offset:offset + 4], "big") & 0x7FFFFFFF
     return f"{number % 10**6:06d}"
 
@@ -37,7 +37,10 @@ def totp(hex_key: str, timestamp: float | None = None) -> str:
 def load_key(key_path: Path) -> str:
     if not MASTER_KEY_PATH.exists():
         print_error("Master key not found, use -g again to generate")
-    master = MASTER_KEY_PATH.read_bytes()
+    try:
+        master = MASTER_KEY_PATH.read_bytes()
+    except PermissionError:
+        print_error("No permission into accessing the MASTER_KEY")
     try:
         with open(key_path, 'rb') as file:
             token = file.read()
@@ -74,6 +77,8 @@ def save_key(hex_path: Path):
 
     if not all(c in "0123456789abcdefABCDEF" for c in content):
         print_error(f"Non-hexadecimal characters found in: {hex_path}")
+    if len(content) % 2 != 0:
+        print_error(f"{hex_path} must have an even number of hex characters")
 
     if KEY_PATH.exists():
         print_alert(f"{KEY_PATH} already exists. Overwrite? [y/N]")
@@ -102,7 +107,7 @@ def main():
         save_key(args.g)
 
     else:
-        print_success(totp(load_key(args.k)))
+        print(totp(load_key(args.k)))
 
 if __name__ == "__main__":
     try:
