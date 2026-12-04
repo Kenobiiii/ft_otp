@@ -1,6 +1,9 @@
 import argparse
 import os
 import sys
+import hmac
+import hashlib
+import time
 from pathlib import Path
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -16,6 +19,20 @@ def print_success(success_msg: str):
 
 def print_alert(alert_msg: str):
     print(f"⚠️  {alert_msg}", file=sys.stderr)
+
+def hotp(key_bytes: bytes, counter: int) -> str:
+    msg = counter.to_bytes(8,"big")
+    h = hmac.new(key_bytes, msg, hashlib.sha1).digest()
+    offset = h[-1] & 0x0F
+    number = int.from_bytes(h[offset:offset + 4], "big") & 0x7FFFFFFF
+    return f"{number % 10**6:06d}"
+
+def totp(hex_key: str, timestamp: float | None = None) -> str:
+    if timestamp is None:
+        timestamp = time.time()
+    key_bytes = bytes.fromhex(hex_key)
+    counter = int(timestamp) // 30
+    return hotp(key_bytes, counter)
 
 def load_key(key_path: Path) -> str:
     if not MASTER_KEY_PATH.exists():
@@ -83,6 +100,9 @@ def main():
 
     if args.g:
         save_key(args.g)
+
+    else:
+        print_success(totp(load_key(args.k)))
 
 if __name__ == "__main__":
     try:
