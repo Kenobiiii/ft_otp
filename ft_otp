@@ -1,0 +1,9 @@
+#!/bin/sh
+DIR="$(dirname "$0")"
+
+if [ ! -x "$DIR/.venv/bin/python3" ]; then
+    echo "❌ Virtual environment not found, run 'make' first" >&2
+    exit 1
+fi
+
+exec "$DIR/.venv/bin/python3" "$DIR/ft_otp.py" "$@"
